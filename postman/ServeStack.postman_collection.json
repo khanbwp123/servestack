@@ -1,0 +1,304 @@
+{
+  "info": {
+    "name": "ServeStack Backend API (CS-301L Deliverable 3)",
+    "description": "Complete REST API collection for ServeStack: Auth, Users, Categories, Menu Items, Orders (POS + Online + Accept/Reject + Rider Dispatch + Tracking + Re-order + WhatsApp), Inventory & Auto-Reorder, Suppliers, Purchases, Expenses, Promotions, Stripe Payments, Pre-trained BERT Reviews, Personalized Recommendations, In-App Chatbot, Google Maps Location, and Admin Reports/Graphs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Auth",
+      "item": [
+        {
+          "name": "Health Check (DB Connected)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        },
+        {
+          "name": "Login as Admin (Auto-saves JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.accessToken) { pm.collectionVariables.set('token', json.accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@servestack.pk\",\"password\":\"Admin123!\"}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Sara Khan\",\"email\":\"sara@example.com\",\"password\":\"Customer123!\",\"phone\":\"+92-300-7778899\"}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Get Current Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Menu & Categories",
+      "item": [
+        { "name": "List Categories", "request": { "method": "GET", "url": "{{baseUrl}}/categories" } },
+        { "name": "List Available Menu Items", "request": { "method": "GET", "url": "{{baseUrl}}/menu-items?availableOnly=true" } },
+        {
+          "name": "Create Menu Item (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"categoryId\":1,\"name\":\"Double Decker Burger\",\"description\":\"Two grilled patties with double cheese\",\"price\":690,\"isAvailable\":true}"
+            },
+            "url": "{{baseUrl}}/menu-items"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Orders, Restaurant Panel & Rider Dispatch",
+      "item": [
+        {
+          "name": "Place Order (POS or Online)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"items\":[{\"menuItemId\":1,\"quantity\":2},{\"menuItemId\":5,\"quantity\":1}],\"source\":\"ONLINE\",\"paymentMethod\":\"STRIPE\",\"customerName\":\"Ali Raza\",\"deliveryAddress\":\"House 12, Satellite Town, Rawalpindi\",\"deliveryLat\":33.6401,\"deliveryLng\":73.0761}"
+            },
+            "url": "{{baseUrl}}/orders"
+          }
+        },
+        {
+          "name": "Restaurant Panel: Accept Order #1",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/orders/1/accept"
+          }
+        },
+        {
+          "name": "Restaurant Panel: Reject Order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"reason\":\"Out of ingredient\"}" },
+            "url": "{{baseUrl}}/orders/3/reject"
+          }
+        },
+        {
+          "name": "Assign Rider to Order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"riderId\":1}" },
+            "url": "{{baseUrl}}/orders/2/assign-rider"
+          }
+        },
+        {
+          "name": "Track Order + Rider + Customer Location",
+          "request": { "method": "GET", "url": "{{baseUrl}}/orders/2/tracking" }
+        },
+        {
+          "name": "Re-order Past Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/orders/1/reorder"
+          }
+        },
+        {
+          "name": "WhatsApp Click-to-Chat Handoff",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"items\":[{\"menuItemId\":1,\"quantity\":1},{\"menuItemId\":5,\"quantity\":1}],\"customerName\":\"Ali Raza\"}"
+            },
+            "url": "{{baseUrl}}/orders/whatsapp-handoff"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Inventory, Auto-Reorder, Suppliers & Purchases",
+      "item": [
+        {
+          "name": "List Inventory",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/inventory"
+          }
+        },
+        {
+          "name": "Low Stock Items (Qty < 5)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/inventory/low-stock"
+          }
+        },
+        {
+          "name": "Run Auto-Reorder Sweep",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/inventory/auto-reorder/run"
+          }
+        },
+        {
+          "name": "List Purchases (Including Auto-Orders)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/purchases"
+          }
+        },
+        {
+          "name": "List Suppliers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/suppliers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Stripe Payments",
+      "item": [
+        {
+          "name": "Create Stripe PaymentIntent",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"orderId\":3}" },
+            "url": "{{baseUrl}}/payments/create-intent"
+          }
+        },
+        {
+          "name": "Confirm Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"orderId\":3}" },
+            "url": "{{baseUrl}}/payments/confirm"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Reviews (BERT), Recommendations, Chatbot & Maps",
+      "item": [
+        {
+          "name": "Submit Review (Analyzed with Pre-trained BERT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"menuItemId\":1,\"rating\":5,\"comment\":\"Super juicy burger, crispy fries, and super fast delivery!\"}"
+            },
+            "url": "{{baseUrl}}/reviews"
+          }
+        },
+        {
+          "name": "Personalized Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/recommendations?limit=5"
+          }
+        },
+        {
+          "name": "In-App Chatbot Message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"message\":\"What burgers do you have under 600?\"}" },
+            "url": "{{baseUrl}}/chatbot/message"
+          }
+        },
+        {
+          "name": "Maps: Restaurant + Customer Location & Directions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/maps/location?customerLat=33.6401&customerLng=73.0761"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Admin Reports & Graphs",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/summary"
+          }
+        },
+        {
+          "name": "Sales Analysis & Graph Series (week|month|year)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/analysis?period=week"
+          }
+        },
+        {
+          "name": "Most-Selling & Worst-Selling Products",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/products?limit=5"
+          }
+        }
+      ]
+    }
+  ]
+}
